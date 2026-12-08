@@ -1,0 +1,36 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# runtime output and caches
+outputs/
+out/
+.cache/
+eval_runs/
+*.zip
+sample_inputs/
+docs/
+sample_data/
+src/bodhan_tools_agent.egg-info
+
+# python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# media never goes in git (link it from the README instead)
+*.wav
+*.mp3
+*.mp4
+*.m4a
+*.flac
+*.ogg
+*.mov
+sample_inputs/

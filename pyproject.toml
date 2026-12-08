@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools==80.9.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bodhan-tools-agent"
+version = "0.1.0"
+description = "MCP server exposing Bodhan's Indic models as tools, plus a budgeted task agent that uses them."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp==1.30.0",
+    "httpx==0.29.0",
+    "pydantic==2.14.4",
+    "openai==3.65.0",
+    "numpy==2.5.5",
+    "pillow==13.0.0",
+    "pypdfium2==5.15.2",
+    "imageio-ffmpeg==0.8.2",
+    "python-dotenv==1.2.4",
+    "pillow-heif==1.9.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "ruff==0.17.6", "python-docx==1.2.0", "python-pptx==1.0.2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "evals", "tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests", "evals", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]
+

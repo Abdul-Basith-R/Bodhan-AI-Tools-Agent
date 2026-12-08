@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Run review</title>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1d1d1f;--muted:#6b6b70;--line:#e4e4e0;--accent:#2f5bd3;
+--ok:#1f7a4d;--okbg:#e6f4ec;--bad:#b42318;--badbg:#fdecea;--warn:#8a5a00;--warnbg:#fff4dc;--code:#f2f2ef}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--panel:#1c1c1f;--ink:#ececee;--muted:#9b9ba3;
+--line:#2c2c31;--accent:#7b9cff;--ok:#5fd49a;--okbg:#14301f;--bad:#ff8a80;--badbg:#3a1714;--warn:#ffcf70;
+--warnbg:#3a2c0c;--code:#232327}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+background:var(--bg);color:var(--ink);display:grid;grid-template-columns:340px 1fr;height:100vh}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.path{overflow-wrap:anywhere;margin-top:3px}
+aside header{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--muted);font-size:12px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.filters button,.filters select,.filters input{font:inherit;font-size:12px;border:1px solid var(--line);
+background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 8px}
+.filters button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{flex:1;min-width:120px}
+#list{overflow:auto;flex:1}
+.item{padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:hover{background:var(--bg)}.item.sel{background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
+.item .top{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.item .id{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .task{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.pass{background:var(--okbg);color:var(--ok);border-color:transparent}
+.fail{background:var(--badbg);color:var(--bad);border-color:transparent}
+.warnp{background:var(--warnbg);color:var(--warn);border-color:transparent}
+main{overflow:auto;min-height:0}
+.wrap{max-width:1050px;margin:0 auto;padding:20px 24px 80px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.k{color:var(--muted)}.big{font-size:18px;font-weight:650;margin:0}
+pre{background:var(--code);padding:10px;border-radius:8px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+font:12.5px/1.5 ui-monospace,Consolas,monospace;max-height:420px;margin:6px 0}
+details{border-top:1px solid var(--line);padding:6px 0}details:first-of-type{border-top:none}
+summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center}
+summary::-webkit-details-marker{display:none}
+.ev{display:grid;grid-template-columns:56px 1fr;gap:8px}.t{color:var(--muted);font-size:12px;padding-top:6px}
+.tag{font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--code)}
+.tag.llm{color:var(--accent)}.tag.err{color:var(--bad)}.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}
+audio{width:100%;margin:6px 0}.file{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}
+.review textarea{width:100%;min-height:90px;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;
+background:var(--bg);color:var(--ink)}
+.review .choices{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.review .choices button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);
+border-radius:8px;padding:6px 10px;cursor:pointer}
+.review .choices button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.save{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer}
+.muted{color:var(--muted)}ul{margin:4px 0 0 18px;padding:0}.small{font-size:12px}
+.kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+</style></head><body>
+<aside><header><h1>Run review</h1><div class="sub" id="meta"></div>
+<div class="filters"><button data-f="all" class="on">All</button><button data-f="fail">Failed</button>
+<button data-f="pass">Passed</button><button data-f="todo">Not reviewed</button>
+<select id="group"><option value="">All groups</option></select><input id="q" placeholder="Search id or task"></div>
+<div class="sub" style="margin-top:8px"><span class="kbd">j</span>/<span class="kbd">k</span> next/previous,
+<span class="kbd">Ctrl+Enter</span> save</div></header><div id="list"></div></aside>
+<main><div class="wrap" id="detail"><p class="muted">Pick a run on the left.</p></div></main>
+<script>
+const $=s=>document.querySelector(s);
+const LANG={ta:"Tamil",hi:"Hindi",te:"Telugu",kn:"Kannada",ml:"Malayalam",bn:"Bengali",mr:"Marathi",gu:"Gujarati",pa:"Punjabi",or:"Odia",ur:"Urdu",as:"Assamese",en:"English"};let rows=[],shown=[],cur=null,filter="all",LLMC=[],BOD={};
+const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){
+if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)}
+for(const c of kids.flat()){if(c==null)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}return e};
+const pill=(text,cls="")=>el("span",{class:"pill "+cls},text);
+const statusCls=s=>({completed:"pass",partial:"warnp",impossible:"",failed:"fail"}[s]||"");
+const harness=r=>r.passed===true?pill("harness: pass","pass"):r.passed===false?pill("harness: fail","fail"):pill("no check");
+const verdictPill=v=>!v?null:pill({right:"you: right",wrong:"you: wrong",unsure:"you: unsure"}[v.verdict]||"you: noted",
+  v.verdict==="right"?"pass":v.verdict==="wrong"?"fail":"warnp");
+async function load(){const d=await (await fetch("/api/index")).json();rows=d.rows;
+ $("#meta").textContent=`${d.run_dir} · ${rows.length} runs · ${rows.filter(r=>r.passed).length} passed`;
+ const groups=[...new Set(rows.map(r=>r.group).filter(Boolean))].sort();
+ for(const g of groups)$("#group").append(el("option",{value:g},g));render();
+ const first=location.hash.slice(1)||(rows.find(r=>r.passed===false)||rows[0]||{}).key;if(first)open(first)}
+function render(){const q=$("#q").value.toLowerCase(),g=$("#group").value;
+ shown=rows.filter(r=>(filter==="all"||(filter==="fail"&&r.passed===false)||(filter==="pass"&&r.passed===true)||
+ (filter==="todo"&&!r.review))&&(!g||r.group===g)&&(!q||(r.id+" "+r.task).toLowerCase().includes(q)));
+ const list=$("#list");list.replaceChildren(...shown.map(r=>el("div",{class:"item"+(r.key===cur?" sel":""),
+ onclick:()=>open(r.key)},el("div",{class:"top"},el("span",{class:"id"},r.id),
+ el("span",{class:"row"},verdictPill(r.review),harness(r))),el("div",{class:"task"},(r.follow_up?"↳ ":"")+r.task),
+ el("div",{class:"row small"},pill(r.status,statusCls(r.status)),el("span",{class:"muted"},
+ `Rs ${(+r.cost).toFixed(2)} · ${r.time??"?"} s · ${r.group}`)),
+ r.path?el("div",{class:"small muted path"},r.path):null)))}
+document.querySelectorAll(".filters button").forEach(b=>b.onclick=()=>{filter=b.dataset.f;
+ document.querySelectorAll(".filters button").forEach(x=>x.classList.toggle("on",x===b));render()});
+$("#q").oninput=render;$("#group").onchange=render;
+document.addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT")return;
+ const i=shown.findIndex(r=>r.key===cur);if(e.key==="j"&&i<shown.length-1)open(shown[i+1].key);
+ if(e.key==="k"&&i>0)open(shown[i-1].key)});
+const msgView=m=>el("div",{class:"small",style:"margin:4px 0"},el("span",{class:"tag"},m.role+(m.tool_call_id?" (result)":"")),
+ " ",el("pre",{},short(m.content!==undefined&&m.content!==""?m.content:(m.tool_calls||[]).map(c=>c.function.name+" "+c.function.arguments).join("\n"),4000)));
+const replyView=c=>!c?null:el("div",{},c.error?el("div",{class:"small",style:"color:var(--bad)"},"LLM error: "+c.error):null,
+ c.reply&&c.reply.reasoning?el("div",{},el("div",{class:"k small"},"Reasoning summary (from the provider)"),el("pre",{},c.reply.reasoning)):
+  el("div",{class:"small muted"},"No reasoning summary was returned for this call."),
+ c.reply&&c.reply.content?el("div",{},el("div",{class:"k small"},"Reply text"),el("pre",{},c.reply.content)):null,
+ ...((c.reply&&c.reply.tool_calls)||[]).map(t=>el("div",{},el("div",{class:"k small"},"Tool call: "+t.name),el("pre",{},short(t.arguments,6000)))),
+ c.reply?el("div",{class:"small muted"},`${c.model} · ${c.api} · ${c.reply.latency_ms} ms · ${JSON.stringify(c.reply.usage||{})}`):null,
+ (c.sent||[]).length?el("details",{},el("summary",{class:"small muted"},`What it was sent this call (${c.sent.length} message${c.sent.length>1?"s":""})`),c.sent.map(msgView)):null);
+const ioView=b=>el("div",{},el("div",{class:"k small"},"Sent to "+b.model),el("pre",{},short(b.input,8000)),
+ b.error?el("div",{class:"small",style:"color:var(--bad)"},"Error: "+b.error.code+": "+b.error.message):el("div",{},el("div",{class:"k small"},"Came back"+(b.cached?" (from cache)":"")),el("pre",{},short(b.output,8000))));
+const short=(v,n=1200)=>{const s=typeof v==="string"?v:JSON.stringify(v,null,1);return s.length>n?s.slice(0,n)+" …":s};
+function evRow(e){const t=el("div",{class:"t"},`${(+e.t).toFixed(1)}s`);let tag,title="",body=null;
+ switch(e.event){
+ case"run_start":tag=["start",""];title=e.task;break;
+ case"url_fetch":tag=[e.error?"link failed":"link","",e.error?"err":"ok"];title=e.url+(e.error?" — "+e.error:"");break;
+ case"preflight":tag=["inputs",""];title=(e.manifest||[]).map(m=>m.path.split(/[\\/]/).pop()+" ("+(m.error||m.kind)+")").join(", ");break;
+ case"task_translation":tag=["task translated","","llm"];title=e.english||e.error;
+  body=el("div",{class:"small"},e.corrections&&e.corrections.length?el("div",{},"Code corrected: "+e.corrections.join(", ")):null,
+  e.named_languages?el("div",{},"Languages named in the original: "+(e.named_languages.join(", ")||"none")):null,
+  e.romanised?el("div",{class:"muted"},"Romanised: "+e.romanised):null);break;
+ case"plan":tag=["plan","","llm"];title=(e.plan||{}).goal||"";body=el("pre",{},short(e.plan));break;
+ case"llm_turn":{tag=["LLM turn "+e.turn+(e.wrap_up?" (step limit: finish only)":""),"","llm"];title=(e.tool_calls||[]).map(c=>c.name).join(", ")||"(no tool call)";
+  const c=LLMC.find(x=>x.conversation==="planner"&&x.turn===e.turn);
+  body=c?replyView(c):el("div",{},e.reasoning?el("pre",{},e.reasoning):null,e.thought?el("pre",{},short(e.thought)):null,
+  ...(e.tool_calls||[]).map(c=>el("pre",{},c.name+" "+short(c.arguments,1500))),
+  el("div",{class:"small muted"},`${e.latency_ms} ms · tokens ${JSON.stringify(e.usage||{})}`));break}
+ case"tool_call":tag=["step "+e.step,"",""];title=e.tool;body=el("pre",{},short(e.arguments,2000));break;
+ case"tool_result":{const r=e.result||{};const ok=r.ok!==false;tag=[ok?"ok":"error","",ok?"ok":"err"];
+  title=`${e.tool} · ${(e.latency_ms/1000).toFixed(1)} s · Rs ${(+(r.cost_inr||0)).toFixed(4)}`+(r.error?" — "+(r.error.code||"")+": "+(r.error.message||""):"");
+  body=el("pre",{},short(r,3000));break}
+ case"model_call":tag=[e.error?"Bodhan error":e.cached?"cache hit":"Bodhan "+e.capability,"",e.error?"err":""];
+  title=`${e.capability} · ${e.latency_ms} ms · Rs ${e.cost_inr}`+(e.error?" — "+e.error.code:"");
+  if(BOD[e.call_id])body=ioView(BOD[e.call_id]);break;
+ case"guard_rejection":tag=["blocked","","warn"];title=`${e.tool}: ${e.message}`;break;
+ case"injection_detected":tag=["injection","","warn"];title=e.snippet;break;
+ case"verification":tag=[e.passed?"verified":"verify failed","",e.passed?"ok":"err"];title=(e.artifact||"").split(/[\\/]/).pop();break;
+ case"verification_bounce":tag=["bounced","","warn"];title=(e.problems||[]).join(" | ");break;
+ case"duplicate_call":tag=["repeat","","warn"];title=e.tool;break;
+ case"conversation":tag=["follow-up",""];title=`${e.earlier_turns} earlier turn(s) · files carried over: `+(e.files||[]).map(f=>f.split(/[\\/]/).pop()).join(", ");break;
+ case"budget_stop":tag=["stopped","","err"];title=e.reason;break;
+ case"finish":tag=["finish "+e.status,"","llm"];title=e.answer;break;
+ case"run_end":tag=["end",""];title=`${e.status} · Rs ${e.cost_inr} · ${e.time_s} s`;break;
+ default:tag=[e.event,""];title=short(Object.fromEntries(Object.entries(e).filter(([k])=>!["t","event"].includes(k))),300)}
+ const head=el("summary",{},el("span",{class:"tag "+(tag[2]||"")},tag[0]),el("span",{},title));
+ if(e.event==="model_call"&&!body)return el("div",{class:"ev small muted"},t,el("div",{style:"padding-top:6px"},title));
+ return el("div",{class:"ev"},t,body?el("details",{},head,body):el("div",{style:"padding:6px 0"},head.childNodes[0]," ",head.childNodes[1]))}
+function fileBox(key,f,label){const name=f.path.split("/").pop(),url=`/out/${encodeURIComponent(key)}/${f.path.split("/").map(encodeURIComponent).join("/")}`;
+ const media=/\.(mp3|wav|ogg|m4a)$/i.test(name)?el("audio",{controls:"",preload:"none",src:url}):
+ /\.(png|jpe?g|webp)$/i.test(name)?el("img",{src:url,style:"max-width:100%"}):null;
+ return el("div",{class:"file"},el("div",{class:"row"},el("b",{},name),label,el("span",{class:"muted small"},`${(f.size/1024).toFixed(1)} KB`),
+ el("a",{href:url,target:"_blank",class:"small"},"open")),media,f.text!=null?el("details",{},el("summary",{class:"small muted"},"show text"),el("pre",{},f.text)):null)}
+async function open(key){cur=key;location.hash=key;render();
+ const d=await (await fetch("/api/run/"+encodeURIComponent(key))).json(),r=d.report||{},row=rows.find(x=>x.key===key)||{};
+ const tr=d.events.find(e=>e.event==="task_translation");const det=$("#detail");
+ LLMC=d.llm_calls||[];BOD=Object.fromEntries((d.bodhan_calls||[]).map(b=>[b.call_id,b]));
+ const subcalls=LLMC.filter(c=>c.conversation!=="planner");
+ const rv=d.review||{};let verdict=rv.verdict||"",hw=!!rv.harness_wrong;
+ const choice=(v,label)=>el("button",{class:verdict===v?"on":"",onclick:ev=>{verdict=v;
+  ev.target.parentNode.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===ev.target))}},label);
+ const ta=el("textarea",{placeholder:"What did it get right or wrong? What should it have done? (e.g. 'the Tamil audio is clear but says hospital instead of clinic')"});ta.value=rv.comment||"";
+ const hwBox=el("input",{type:"checkbox"});hwBox.checked=hw;const saved=el("span",{class:"small muted"},rv.updated?"saved "+rv.updated:"");
+ const save=async()=>{const res=await fetch("/api/review/"+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({verdict,harness_wrong:hwBox.checked,comment:ta.value})});const j=await res.json();saved.textContent="saved "+j.updated;
+  row.review=j;render()};
+ ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))save()});
+ const deliv=r.deliverables||[],delivPaths=new Set(deliv.map(x=>x.path));
+ const outFiles=d.files.filter(f=>f.deliverable),work=d.files.filter(f=>!f.deliverable);
+ const vinfo=x=>{const v=x.verification;if(!v)return pill("no check");const failed=(v.checks||[]).filter(c=>!c.passed);
+  return el("span",{class:"row"},pill(v.passed?"verified":"verification failed",v.passed?"pass":"fail"),
+  failed.length?el("span",{class:"small"},failed.map(c=>c.name+(c.detail?": "+c.detail:"")).join("; ")):null,
+  v.failed_chunks&&v.failed_chunks.length?el("span",{class:"small"},"failed chunks "+v.failed_chunks.join(", ")):null,
+  (v.review||[]).length?el("span",{class:"small"},"review: "+v.review.join("; ")):null)};
+ det.replaceChildren(...[
+  el("div",{class:"row"},el("p",{class:"big"},row.id||key),harness(row),pill(r.status||"?",statusCls(r.status)),el("span",{class:"muted"},row.group||"")),
+  (row.problems||[]).length?el("div",{class:"card"},el("h2",{},"Why the harness failed it"),el("ul",{},row.problems.map(p=>el("li",{},p)))):null,
+  el("div",{class:"card review"},el("h2",{},"Your review"),el("div",{class:"choices"},choice("right","Agent did the right thing"),
+   choice("wrong","Agent got it wrong"),choice("unsure","Unsure")),el("label",{class:"row small",style:"margin-bottom:8px"},hwBox,
+   "The test's expectation is wrong"),ta,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"save",onclick:save},"Save"),saved)),
+  (r.conversation||[]).length?el("div",{class:"card"},el("h2",{},`Earlier in this conversation (${r.conversation.length} turn${r.conversation.length>1?"s":""})`),
+   ...r.conversation.map((t,i)=>el("div",{class:"small",style:"margin-bottom:6px"},el("div",{},el("span",{class:"k"},`${i+1}. Asked: `),t.task),
+   el("div",{class:"muted"},`Answered (${t.status}): ${t.answer||""}`),(t.files||[]).length?el("div",{class:"muted"},"Files: "+t.files.map(f=>f.split(/[\\/]/).pop()).join(", ")):null))):null,
+  el("div",{class:"card"},el("h2",{},"Task"),el("div",{},r.task),tr?el("div",{class:"small",style:"margin-top:8px"},
+   el("div",{},el("span",{class:"k"},"Planner saw: "),tr.english||tr.error),tr.corrections&&tr.corrections.length?el("div",{},el("span",{class:"k"},"Code corrected: "),tr.corrections.join(", ")):null,
+   el("div",{},el("span",{class:"k"},"Languages named: "),(tr.named_languages||[]).join(", ")||"none"),
+   tr.romanised?el("div",{class:"muted"},"Romanised: "+tr.romanised):null):null,
+   row.path?el("div",{class:"small",style:"margin-top:6px"},el("span",{class:"k"},"Path: "),row.path):null,
+   el("div",{class:"small muted",style:"margin-top:6px"},`Rs ${(+(r.cost||{}).total_inr||0).toFixed(3)} · ${r.time_s} s · ${(r.steps||{}).tool_calls} tool calls · ${(r.steps||{}).llm_turns} LLM turns · ${(r.llm||{}).prompt_tokens||0}+${(r.llm||{}).completion_tokens||0} tokens`)),
+  el("div",{class:"card"},el("h2",{},"Answer"),el("div",{},r.answer),r.answer_translated?el("div",{style:"margin-top:8px"},
+   el("span",{class:"k"},`In ${LANG[r.answer_translated.language]||r.answer_translated.language}: `),r.answer_translated.text):null,
+   (r.assumptions||[]).length?el("div",{class:"small",style:"margin-top:8px"},el("span",{class:"k"},"Assumptions: "),el("ul",{},r.assumptions.map(a=>el("li",{},a)))):null),
+  el("div",{class:"card"},el("h2",{},`Outputs (${deliv.length})`),deliv.length?deliv.map(x=>{const f=outFiles.find(f=>f.path===x.path)||{path:x.path,size:0,text:null};
+   return el("div",{},fileBox(key,f,el("span",{class:"row"},pill(x.kind),x.language?pill(x.language):null,vinfo(x),x.label?el("span",{class:"small muted"},x.label):null)))}):
+   el("div",{class:"muted"},"No output files.")),
+  ((r.notes||[]).length||(r.warnings||[]).length)?el("div",{class:"card"},el("h2",{},"Notes and warnings"),el("ul",{},[...(r.notes||[]),...(r.warnings||[])].map(n=>el("li",{},n)))):null,
+  el("div",{class:"card"},el("h2",{},"Inputs"),d.inputs.length?d.inputs.map(i=>{const url=`/in/${encodeURIComponent(key)}/${i.index}`;
+   return el("div",{class:"file"},el("div",{class:"row"},el("b",{},i.name||"(link)"),pill(i.kind||"?"),i.duration_s?el("span",{class:"small muted"},i.duration_s.toFixed(1)+" s"):null,
+   i.pages?el("span",{class:"small muted"},i.pages+" pages"):null,i.error?el("span",{class:"small"},i.error):null,
+   !i.missing&&i.kind!=="url"?el("a",{href:url,target:"_blank",class:"small"},"open"):null),
+   (i.kind==="audio"||i.kind==="video")?el("audio",{controls:"",preload:"none",src:url}):i.kind==="image"?el("img",{src:url,style:"max-width:100%;max-height:360px"}):null,
+   i.text!=null?el("details",{},el("summary",{class:"small muted"},"show text"),el("pre",{},i.text)):null)}):el("div",{class:"muted"},"None.")),
+  el("div",{class:"card"},el("h2",{},"Step by step"),(d.llm_calls||[]).length?null:el("div",{class:"small muted"},
+   "This run was made before LLM and Bodhan calls were recorded in full; only the summary trace is shown."),d.events.map(evRow)),
+  subcalls.length?el("div",{class:"card"},el("h2",{},`Other LLM calls (${subcalls.length})`),subcalls.map(c=>el("details",{},
+   el("summary",{},el("span",{class:"tag llm"},c.conversation),el("span",{},`step ${c.step??"?"}`+(c.attempt?` · attempt ${c.attempt}`:""))),replyView(c)))):null,
+  work.length?el("div",{class:"card"},el("h2",{},`Intermediate files (${work.length})`),el("details",{},el("summary",{class:"small muted"},"show"),work.map(f=>fileBox(key,f,null)))):null].filter(Boolean));
+ det.parentNode.scrollTop=0}
+window.addEventListener("hashchange",()=>{const k=location.hash.slice(1);if(k&&k!==cur)open(k)});
+load();
+</script></body></html>

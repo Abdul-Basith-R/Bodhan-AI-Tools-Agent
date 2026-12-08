@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.git
+venv/
+.venv/
+out/
+outputs/
+eval_runs/
+sample_inputs/
+.cache/
+**/__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
